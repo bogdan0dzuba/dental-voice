@@ -1,0 +1,77 @@
+name: Расчёт и тесты
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      attempts:
+        description: Попыток за месяц, включая повторы
+        type: number
+        default: 10000
+      people_pct:
+        description: Ответили люди, % всех попыток
+        type: number
+        default: 30
+      seconds:
+        description: Длина разговора в секундах
+        type: number
+        default: 90
+      machines_pct:
+        description: Автоответчики, % всех попыток
+        type: number
+        default: 10
+      attempt_kopecks:
+        description: Сборы за попытку суммарно, коп.
+        type: number
+        default: 80
+      minute_kopecks:
+        description: Связь за минуту, коп.
+        type: number
+        default: 198
+      billing_step:
+        description: Шаг тарификации связи, секунд
+        type: choice
+        options: ['1', '60']
+        default: '1'
+      fixed_rub:
+        description: Все постоянные затраты за месяц, руб.
+        type: number
+        default: 2700
+
+      input_tokens:
+        description: Входные токены за минуту с учётом истории
+        type: number
+        default: 4000
+      voice_seconds:
+        description: Секунды синтеза в Realtime на минуту разговора
+        type: number
+        default: 25
+
+permissions:
+  contents: read
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - name: Рассчитать расходы
+        env:
+          DV_INPUT_TOKENS: ${{ github.event.inputs.input_tokens }}
+          DV_VOICE_SECONDS: ${{ github.event.inputs.voice_seconds }}
+          DV_ATTEMPTS: ${{ github.event.inputs.attempts }}
+          DV_PEOPLE_PCT: ${{ github.event.inputs.people_pct }}
+          DV_SECONDS: ${{ github.event.inputs.seconds }}
+          DV_MACHINES_PCT: ${{ github.event.inputs.machines_pct }}
+          DV_ATTEMPT_KOPECKS: ${{ github.event.inputs.attempt_kopecks }}
+          DV_MINUTE_KOPECKS: ${{ github.event.inputs.minute_kopecks }}
+          DV_BILLING_STEP: ${{ github.event.inputs.billing_step }}
+          DV_FIXED_RUB: ${{ github.event.inputs.fixed_rub }}
+        run: python3 estimate.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

@@ -1,0 +1,10 @@
+*
+!/.gitignore
+!/README.md
+!/COSTS.md
+!/SPEC.md
+!/estimate.py
+!/test_estimate.py
+!/.github/
+!/.github/workflows/
+!/.github/workflows/estimate.yml
